@@ -1,0 +1,521 @@
+{
+  "name": "세미나C 소셜 콘텐츠 자동 생성",
+  "flow": [
+    {
+      "id": 38,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": "가림: 본인 연결로 교체",
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": -67,
+          "y": 1801
+        }
+      }
+    },
+    {
+      "id": 39,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "tlsType": "",
+        "apiKeyKeychain": "가림: 본인 연결로 교체",
+        "authenticationType": "apiKey"
+      },
+      "mapper": {
+        "url": "https://api.notion.com/v1/pages",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Notion-Version",
+            "value": "2022-06-28"
+          }
+        ],
+        "timeout": "40",
+        "contentType": "json",
+        "inputMethod": "jsonString",
+        "shareCookies": false,
+        "parseResponse": true,
+        "allowRedirects": true,
+        "stopOnHttpError": true,
+        "jsonStringBodyContent": "{\"parent\":{\"database_id\":\"43e2498bb6e280d48564c50c24cd460a\"},\"properties\":{\"주제\":{\"title\":[{\"text\":{\"content\":\"{{substring(replace(38.topic; \"/[^A-Za-z0-9가-힣 ]/g\"; space); 0; 100)}}\"}}]}}}",
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": -203,
+          "y": 855,
+          "name": "노션에 주제 추가"
+        }
+      },
+      "filter": {
+        "name": "주제 있음",
+        "conditions": [
+          [
+            {
+              "a": "{{38.topic}}",
+              "o": "exist"
+            }
+          ]
+        ]
+      },
+      "onerror": [
+        {
+          "id": 40,
+          "module": "builtin:Break",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "count": "2",
+            "retry": true,
+            "interval": "15"
+          },
+          "metadata": {
+            "designer": {
+              "x": -103,
+              "y": 1155
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "module": "notion:searchObjects1",
+      "version": 1,
+      "parameters": {
+        "__IMTCONN__": "가림: 본인 연결로 교체"
+      },
+      "mapper": {
+        "limit": "100",
+        "sorts": [
+          {
+            "select": "timestamp",
+            "direction": "descending",
+            "timestamp": "created_time"
+          }
+        ],
+        "select": "data_source_item",
+        "data_source": "43e2498b-b6e2-8066-af8b-000b6afa5f1c"
+      },
+      "metadata": {
+        "designer": {
+          "x": 97,
+          "y": 855
+        }
+      }
+    },
+    {
+      "id": 42,
+      "module": "ai-tools:Ask",
+      "version": 2,
+      "parameters": {
+        "model": "small",
+        "makeConnectionId": "가림: 본인 연결로 교체"
+      },
+      "mapper": {
+        "input": "너는 반려견 독채 펜션 여행지 추천 서비스 \"Garden댕\"의 인스타그램 담당자다.\r\n아래 주제로 인스타그램 게시글을 써라.\r\n\r\n주제: {{41.properties_value.`주제`[1].plain_text}}\r\n\r\n규칙\r\n- 첫 줄은 25자 이내로, 보호자가 직접 겪어 본 구체적인 순간을 장면처럼 쓴다. \"함께 가고 싶어요\" 같은 막연한 말은 쓰지 않는다.\r\n- 측션은 첫 줄을 포함해 100자 이상 150자 이내로 쓴다.\r\n- 한 팀만 이용하는 독채라 눈치 보지 않아도 된다는 점을 한 번 넣는다.\r\n- 말투는 다정한 \"~해요\"체로 쓰고, 모든 문장은 마침표로 끝낸다.\r\n- 느낌표와 물결표는 쓰지 않는다. 이모지는 2개까지만 쓴다.\r\n- 마지막 줄에 해시태그를 정확히 10개 쓴다.\r\n- 가격, 통계, 실제 업체 이름은 지어내지 않는다.\r\n- 설명 없이 게시글 본문만 출력한다."
+      },
+      "metadata": {
+        "designer": {
+          "x": 397,
+          "y": 855,
+          "name": "인스타그램 글"
+        }
+      },
+      "filter": {
+        "name": "새 주제만",
+        "conditions": [
+          [
+            {
+              "a": "{{41.properties_value.`주제`[1].plain_text}}",
+              "o": "exist"
+            },
+            {
+              "a": "{{length(41.properties_value.`블로그`)}}",
+              "b": "0",
+              "o": "number:equal"
+            }
+          ]
+        ]
+      },
+      "onerror": [
+        {
+          "id": 43,
+          "module": "builtin:Break",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "count": "2",
+            "retry": true,
+            "interval": "15"
+          },
+          "metadata": {
+            "designer": {
+              "x": 497,
+              "y": 1155
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "module": "ai-tools:Ask",
+      "version": 2,
+      "parameters": {
+        "model": "small",
+        "makeConnectionId": "가림: 본인 연결로 교체"
+      },
+      "mapper": {
+        "input": "너는 반려견 동반 여행 정보를 쓰는 \"Garden댕\" 블로그 에디터다.\r\n아래 주제로 블로그 글을 써라.\r\n\r\n주제: {{41.properties_value.`주제`[1].plain_text}}\r\n\r\n규칙\r\n- 전체 분량은 공백 포함 900자 이상 1,300자 이하로 쓴다.\r\n- 순서는 제목, 도입 2~3문장, 소제목 3개와 본문, 마무리 2문장이다.\r\n- 소제목 줄은 \"■ \"로 시작하고, 짧은 명사형으로 쓴다. 마크다운 기호는 쓰지 않는다.\r\n- 말투는 차분하고 설명적인 존댓말로 쓴다. 독자에게 행동을 권할 때는 \"~하는 것이 좋습니다\", \"~해 두면 편합니다\"처럼 안내하고, \"확인합니다\", \"계획합니다\"처럼 글쓴이의 행동으로 읽히는 문장은 쓰지 않는다.\r\n- 같은 어미를 세 문장 이상 이어 쓰지 않는다.\r\n- 소제목마다 보호자가 바로 실천할 수 있는 준비나 확인 사항을 1개 이상 넣는다.\r\n- 가격, 통계, 실제 업체 이름은 지어내지 않는다.\r\n- 건강 관련 내용은 단정하지 말고 수의사 확인을 권한다.\r\n- 느낌표와 물결표는 쓰지 않는다.\r\n- 설명 없이 글만 출력한다."
+      },
+      "metadata": {
+        "designer": {
+          "x": 697,
+          "y": 855,
+          "name": "블로그 글"
+        }
+      },
+      "onerror": [
+        {
+          "id": 45,
+          "module": "builtin:Break",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "count": "2",
+            "retry": true,
+            "interval": "15"
+          },
+          "metadata": {
+            "designer": {
+              "x": 797,
+              "y": 1155
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "module": "ai-tools:Ask",
+      "version": 2,
+      "parameters": {
+        "model": "small",
+        "makeConnectionId": "가림: 본인 연결로 교체"
+      },
+      "mapper": {
+        "input": "너는 반려견 독채 펜션 여행지 추천 서비스 \"Garden댕\"의 X 계정 담당자다.\r\n아래 주제로 게시글을 써라.\r\n\r\n주제: {{41.properties_value.`주제`[1].plain_text}}\r\n\r\n규칙\r\n- 해시태그와 공백을 포함해 전체 120자 이내로 쓴다.\r\n- 본문은 1~2문장, 짧고 담백하게 쓴다.\r\n- 한 팀만 쓰는 독채라는 Garden댕의 특징을 주제의 구체적인 상황 하나와 연결한다.\r\n- \"따뜻하고 안전하게\"처럼 누구나 할 수 있는 말은 쓰지 않는다.\r\n- 해시태그는 2개만 쓴다.\r\n- 이모지, 느낌표, 물결표는 쓰지 않는다.\r\n- 가격, 통계, 실제 업체 이름은 지어내지 않는다.\r\n- 설명 없이 게시글만 출력한다."
+      },
+      "metadata": {
+        "designer": {
+          "x": 997,
+          "y": 855,
+          "name": "X 글"
+        }
+      },
+      "onerror": [
+        {
+          "id": 47,
+          "module": "builtin:Break",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "count": "2",
+            "retry": true,
+            "interval": "15"
+          },
+          "metadata": {
+            "designer": {
+              "x": 1097,
+              "y": 1155
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "tlsType": "",
+        "apiKeyKeychain": "가림: 본인 연결로 교체",
+        "authenticationType": "apiKey"
+      },
+      "mapper": {
+        "url": "https://api.notion.com/v1/pages/{{41.id}}",
+        "method": "patch",
+        "headers": [
+          {
+            "name": "Notion-Version",
+            "value": "2022-06-28"
+          }
+        ],
+        "timeout": "40",
+        "contentType": "json",
+        "inputMethod": "jsonString",
+        "shareCookies": false,
+        "parseResponse": true,
+        "allowRedirects": true,
+        "stopOnHttpError": true,
+        "jsonStringBodyContent": "{\"properties\":{\"인스타그램\":{\"rich_text\":[{\"type\":\"text\",\"text\":{\"content\":\"{{replace(replace(replace(substring(42.answer; 0; 1900); \"/\\x5C/g\"; \"\"); \"/\\x22/g\"; \"'\"); \"/\\r?\\n/g\"; \"\\n\")}}\"}}]},\"블로그\":{\"rich_text\":[{\"type\":\"text\",\"text\":{\"content\":\"{{replace(replace(replace(substring(44.answer; 0; 1900); \"/\\x5C/g\"; \"\"); \"/\\x22/g\"; \"'\"); \"/\\r?\\n/g\"; \"\\n\")}}\"}}]},\"X\":{\"rich_text\":[{\"type\":\"text\",\"text\":{\"content\":\"{{replace(replace(replace(substring(46.answer; 0; 1900); \"/\\x5C/g\"; \"\"); \"/\\x22/g\"; \"'\"); \"/\\r?\\n/g\"; \"\\n\")}}\"}}]}}}",
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 1297,
+          "y": 855,
+          "name": "노션에 글 저장"
+        }
+      },
+      "onerror": [
+        {
+          "id": 49,
+          "module": "builtin:Break",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "count": "2",
+            "retry": true,
+            "interval": "15"
+          },
+          "metadata": {
+            "designer": {
+              "x": 1397,
+              "y": 1155
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "tlsType": "",
+        "apiKeyKeychain": "가림: 본인 연결로 교체",
+        "authenticationType": "apiKey"
+      },
+      "mapper": {
+        "url": "https://copa.codyssey.kr/api/v1/images",
+        "method": "post",
+        "timeout": "180",
+        "contentType": "json",
+        "inputMethod": "jsonString",
+        "shareCookies": false,
+        "parseResponse": true,
+        "allowRedirects": true,
+        "stopOnHttpError": true,
+        "jsonStringBodyContent": "{\"model\":\"gemini-2.5-flash-image\",\"prompt\":\"주제 {{replace(41.properties_value.`주제`[1].plain_text; \"/[^A-Za-z0-9가-힣 ]/g\"; space)}}에 어울리는 소셜 미디어 대표 이미지. 따뜻한 애니메이션풍 일러스트, 정사각형 구도. 흰색 말티즈 한 마리가 화면 앞쪽 중앙에 크게, 화면 높이의 3분의 1 이상을 차지한다. 배경은 울타리가 있는 독채 펜션 마당이며, 강아지는 목줄 없이 편안하게 논다. 계절과 날씨는 주제에 맞춘다. 차콜 그린을 중심 색으로 쓰고, 핑크는 소품 한 곳에만 포인트로 쓴다. 부드러운 자연광. 그림은 화면 네 모서리 끝까지 가득 채우고, 테두리, 액자, 여백 프레임을 넣지 않는다. 글자, 로고, 워터마크, 사람은 넣지 않는다.\",\"size\":\"1024x1024\",\"response_format\":\"b64_json\"}",
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 1597,
+          "y": 855,
+          "name": "대표 이미지 생성"
+        }
+      },
+      "onerror": [
+        {
+          "id": 51,
+          "module": "builtin:Break",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "count": "2",
+            "retry": true,
+            "interval": "15"
+          },
+          "metadata": {
+            "designer": {
+              "x": 1697,
+              "y": 1155
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "tlsType": "",
+        "apiKeyKeychain": "가림: 본인 연결로 교체",
+        "authenticationType": "apiKey"
+      },
+      "mapper": {
+        "url": "https://api.notion.com/v1/file_uploads",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Notion-Version",
+            "value": "2022-06-28"
+          }
+        ],
+        "timeout": "40",
+        "contentType": "json",
+        "inputMethod": "jsonString",
+        "shareCookies": false,
+        "parseResponse": true,
+        "allowRedirects": true,
+        "stopOnHttpError": true,
+        "jsonStringBodyContent": "{\"filename\":\"thumbnail.png\",\"content_type\":\"image/png\"}",
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 1897,
+          "y": 855,
+          "name": "노션 업로드 준비"
+        }
+      },
+      "onerror": [
+        {
+          "id": 53,
+          "module": "builtin:Break",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "count": "2",
+            "retry": true,
+            "interval": "15"
+          },
+          "metadata": {
+            "designer": {
+              "x": 1997,
+              "y": 1155
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "tlsType": "",
+        "apiKeyKeychain": "가림: 본인 연결로 교체",
+        "authenticationType": "apiKey"
+      },
+      "mapper": {
+        "url": "https://api.notion.com/v1/file_uploads/{{52.data.id}}/send",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Notion-Version",
+            "value": "2022-06-28"
+          }
+        ],
+        "timeout": "40",
+        "contentType": "multipart",
+        "shareCookies": false,
+        "parseResponse": true,
+        "allowRedirects": true,
+        "stopOnHttpError": true,
+        "multipartBodyContent": [
+          {
+            "data": "{{toBinary(50.data.result.images[1].b64_json; \"base64\")}}",
+            "name": "file",
+            "fileName": "thumbnail.png",
+            "multipartFieldType": "file"
+          }
+        ],
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 2197,
+          "y": 855,
+          "name": "이미지 전송"
+        }
+      },
+      "onerror": [
+        {
+          "id": 55,
+          "module": "builtin:Break",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "count": "2",
+            "retry": true,
+            "interval": "15"
+          },
+          "metadata": {
+            "designer": {
+              "x": 2297,
+              "y": 1155
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "module": "http:MakeRequest",
+      "version": 4,
+      "parameters": {
+        "tlsType": "",
+        "apiKeyKeychain": "가림: 본인 연결로 교체",
+        "authenticationType": "apiKey"
+      },
+      "mapper": {
+        "url": "https://api.notion.com/v1/pages/{{41.id}}",
+        "method": "patch",
+        "headers": [
+          {
+            "name": "Notion-Version",
+            "value": "2022-06-28"
+          }
+        ],
+        "timeout": "40",
+        "contentType": "json",
+        "inputMethod": "jsonString",
+        "shareCookies": false,
+        "parseResponse": true,
+        "allowRedirects": true,
+        "stopOnHttpError": true,
+        "jsonStringBodyContent": "{ \"properties\": { \"대표이미지\": { \"files\": [ { \"type\": \"file_upload\", \"file_upload\": { \"id\": \"{{52.data.id}}\" }, \"name\": \"thumbnail.png\" } ] } } }",
+        "requestCompressedContent": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 2497,
+          "y": 855,
+          "name": "노션에 이미지 연결"
+        }
+      },
+      "onerror": [
+        {
+          "id": 57,
+          "module": "builtin:Break",
+          "version": 1,
+          "parameters": {},
+          "mapper": {
+            "count": "2",
+            "retry": true,
+            "interval": "15"
+          },
+          "metadata": {
+            "designer": {
+              "x": 2597,
+              "y": 1155
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1
+  }
+}
